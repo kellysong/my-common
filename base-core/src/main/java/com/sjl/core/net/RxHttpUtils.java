@@ -107,9 +107,11 @@ public class RxHttpUtils {
                                         dir.mkdirs();
                                     }
                                     downloadInfo.setFile(file);
-                                    downloadInfo.setFileSize(contentLength);
+                                    //修复：文件总长度应为已下载长度+本次剩余长度，不能只设为剩余长度，
+                                    final long totalLength = downloadLength + contentLength;
+                                    downloadInfo.setFileSize(totalLength);
                                     randomAccessFile = new RandomAccessFile(file, "rwd");
-                                    randomAccessFile.setLength(contentLength);
+                                    randomAccessFile.setLength(totalLength);
                                     long pos = downloadLength;
                                     randomAccessFile.seek(pos);
                                     int progress = 0;
@@ -119,7 +121,8 @@ public class RxHttpUtils {
                                     while ((len = inputStream.read(buf)) != -1) {
                                         randomAccessFile.write(buf, 0, len);
                                         total += len;
-                                        progress = (int) (total * 100 / contentLength);
+                                        //修复：进度按整体文件计算，续传时不再从0开始
+                                        progress = totalLength == 0 ? 0 : (int) ((downloadLength + total) * 100 / totalLength);
                                         long curTime = System.currentTimeMillis();
                                         long usedTime = (curTime - startTime) / 1000;
                                         if (usedTime == 0) {
@@ -131,7 +134,7 @@ public class RxHttpUtils {
                                         if (progress != lastProgress) {
                                             downloadInfo.setSpeed(speed);
                                             downloadInfo.setProgress(progress);
-                                            downloadInfo.setCurrentSize(total);
+                                            downloadInfo.setCurrentSize(downloadLength + total);
                                             emitter.onNext(downloadInfo);
                                         }
                                         lastProgress = progress;
