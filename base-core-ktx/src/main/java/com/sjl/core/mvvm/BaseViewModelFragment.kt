@@ -47,7 +47,7 @@ abstract class BaseViewModelFragment<VM : BaseViewModel> : Fragment() {
 
     private fun initVM() {
         viewModel = if (isShareViewModel()) ViewModelUtils.createActivityViewModel(this, factory, 0)
-        else ViewModelUtils.createViewModel(this, factory, 1)
+        else ViewModelUtils.createViewModel(this, factory, 0)
     }
 
     /**
